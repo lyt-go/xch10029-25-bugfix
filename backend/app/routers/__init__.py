@@ -1,6 +1,10 @@
-"""业务路由汇总：所有模块共用一套资源路由，由领域服务完成分派。"""
+"""业务路由汇总：到账核验专用路由在前，通用资源路由在后。
+
+receipt 路由使用 /api/fund-receipt/* 固定前缀且必须先于 resource 的
+动态 /{module}/{entry_id} 匹配；main 按 ROUTERS 顺序 include_router。
+"""
 from __future__ import annotations
 
-from app.routers import resource
+from app.routers import receipt, resource
 
-ROUTERS = [resource]
+ROUTERS = [receipt, resource]

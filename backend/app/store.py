@@ -37,11 +37,31 @@ class Store:
             records = self.read(db, module)
             token = self.active.set((db, module, records))
             try:
-                yield
+                yield records
                 db.execute(
                     "UPDATE modules SET records=? WHERE name=?",
                     (json.dumps(records, ensure_ascii=False), module),
                 )
+            finally:
+                self.active.reset(token)
+
+    @contextmanager
+    def edit_modules(self, modules):
+        """一个 BEGIN IMMEDIATE 事务同时改写多个模块集合（到账核验需同事务
+        更新 fund_receipt 案件与 fund_allocate 台账投影）。yield 出来的是
+        {module: records} 字典，所有集合在退出时统一写回。"""
+        names = list(dict.fromkeys(modules))
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            docs = {name: self.read(db, name) for name in names}
+            token = self.active.set((db, None, docs))
+            try:
+                yield docs
+                for name, records in docs.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,7 +78,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
+            db, current, payload = active
+            if current is None:
+                # edit_modules 跨集合事务：payload 是 {module: records}
+                return payload.get(module, [])
             return records if module == current else self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)

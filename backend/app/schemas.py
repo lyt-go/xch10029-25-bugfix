@@ -29,3 +29,5 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 到账登记/银行核对/工程确认等动作携带的业务参数（金额、凭证号、幂等请求号等）
+    values: dict[str, Any] = Field(default_factory=dict)

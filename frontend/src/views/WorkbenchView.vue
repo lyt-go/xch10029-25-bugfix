@@ -50,6 +50,14 @@
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
+            <RouterLink
+              v-if="receiptLink(row)"
+              :to="receiptLink(row) as string"
+              class="link receipt-entry-link"
+              :data-testid="`receipt-detail-${row.id}`"
+            >
+              {{ meta.key === 'engineering_treat' ? '到账凭据' : '到账详情' }}
+            </RouterLink>
             <button
               v-for="action in meta.actions"
               :key="action"
@@ -133,6 +141,17 @@ const statusSummary = computed(() =>
 function resetFilters() {
   filters.value = {}
   void reload()
+}
+
+// 资金拨付行按付款单号进入同一银行凭证的到账详情；工程治理行按工程进入实到恢复凭据视图。
+function receiptLink(row: EntryRow): string | null {
+  if (props.moduleKey === 'fund_allocate' && row['付款单号']) {
+    return `/receipt/${encodeURIComponent(String(row['付款单号']))}`
+  }
+  if (props.moduleKey === 'engineering_treat') {
+    return `/receipt?engineering=${encodeURIComponent(`engineering_treat-${row.id}`)}`
+  }
+  return null
 }
 
 async function exportRows() {

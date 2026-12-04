@@ -412,7 +412,10 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
             "资金来源": "中央地质灾害防治专项资金", "申请金额": 450.0,
             "批准金额": 450.0, "到账金额": 450.0,
             "经办人": "张地质", "登记日期": "2026-06-01",
-            "备注说明": "工程验收合格，资金已全部拨付并使用完毕"
+            "备注说明": "工程验收合格，资金已全部拨付并使用完毕；FN-777/BR-403/BK-301 即本笔钱款的银行凭证，其他工程不得借其为 FN-902 认到账",
+            "项目编号": "FN-777", "期次": "2026年第6期", "付款单号": "BR-403",
+            "银行凭证号": "BK-301", "到账核验状态": "已核到账",
+            "冲正凭证号": None, "恢复凭据号": None,
         },
     ],
     "drone_survey": [
@@ -528,3 +531,18 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
         },
     ],
 }
+
+# ───────────────────────────────────────────────────────────────────────────
+# FN-902 到账核验 / 工程实到恢复场景（资金拨付修复的专用数据集）
+# 原工程治理与资金台账清单追加对应行；银行凭证、冲正与工程结算恢复凭据
+# 统一存放在 fund_receipt 案件集合中，资金工作台与工程治理到账详情页共读同一凭证。
+# ───────────────────────────────────────────────────────────────────────────
+from app.scenario import (  # noqa: E402
+    build_receipt_cases,
+    scenario_engineering_rows,
+    scenario_fund_rows,
+)
+
+SEED_ROWS["engineering_treat"].extend(scenario_engineering_rows())
+SEED_ROWS["fund_allocate"].extend(scenario_fund_rows())
+SEED_ROWS["fund_receipt"] = build_receipt_cases()
